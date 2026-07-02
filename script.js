@@ -264,9 +264,75 @@ function setupReveal() {
   catCards.forEach(el => observer.observe(el));
 }
 
+// -------- RECOMMENDED PRODUCTS --------
+function renderRecommended() {
+  const grid = document.getElementById("recommended-grid");
+  if (!grid) return;
+
+  // Collect all products from real categories
+  const allProducts = [];
+  const seen = new Set();
+  for (const [key, cat] of Object.entries(PRODUCTS)) {
+    if (key === "sale") continue;
+    for (const p of cat.items) {
+      if (!seen.has(p.id)) {
+        seen.add(p.id);
+        allProducts.push(p);
+      }
+    }
+  }
+
+  // Shuffle and pick up to 6
+  const picks = allProducts.sort(() => Math.random() - 0.5).slice(0, 6);
+
+  if (picks.length === 0) {
+    grid.innerHTML = `<p style="color:var(--mid-grey);text-align:center;padding:20px;">No products available yet.</p>`;
+    return;
+  }
+
+  function calcDiscount(price, oldPrice) {
+    const curr = parseInt(price.replace(/[^\d]/g, ""));
+    const old = parseInt(oldPrice.replace(/[^\d]/g, ""));
+    const pct = Math.round(((old - curr) / old) * 100);
+    return `${pct}% OFF`;
+  }
+
+  grid.innerHTML = picks.map(p => {
+    const oldPriceHTML = p.oldPrice
+      ? `<span class="rec-old-price">${p.oldPrice}</span>`
+      : "";
+    const discountHTML = p.oldPrice
+      ? `<span class="rec-discount">${calcDiscount(p.price, p.oldPrice)}</span>`
+      : "";
+    const wishlist = getWishlist();
+    const isLiked = wishlist.includes(p.id);
+    return `
+    <a href="product.html?id=${p.id}" class="rec-card">
+      <div class="rec-img-wrap">
+        <img src="${p.image}" alt="${p.name}" loading="lazy" />
+        ${p.badge ? `<span class="rec-badge badge-${p.badge}">${p.badge.toUpperCase()}</span>` : ""}
+        <button class="rec-like-btn ${isLiked ? 'liked' : ''}" onclick="event.preventDefault();event.stopPropagation();toggleLike(${p.id},this);" aria-label="Wishlist">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+        </button>
+      </div>
+      <div class="rec-info">
+        <div class="rec-brand">${p.brand}</div>
+        <div class="rec-name">${p.name}</div>
+        <div class="rec-price-row">
+          <span class="rec-price">${p.price}</span>
+          ${oldPriceHTML}
+          ${discountHTML}
+        </div>
+      </div>
+    </a>
+  `;
+  }).join("");
+}
+
 // -------- INIT --------
 document.addEventListener("DOMContentLoaded", () => {
   initCarousel();
   setupSwipe();
   setupReveal();
+  renderRecommended();
 });
